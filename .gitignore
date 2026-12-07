@@ -1,0 +1,27 @@
+# Папки сборки (артефакты компиляции)
+Debug/
+Release/
+Build/
+
+# Кэш и локальные настройки Eclipse / STM32CubeIDE
+.settings/
+.metadata/
+.mxproject
+
+# Скомпилированные бинарные и объектные файлы (если появятся вне Debug/Release)
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+*.su
+*.cyclo
+
+# Системные файлы ОС
+.DS_Store
+Thumbs.db
+
+# Документы
+*.pdf
