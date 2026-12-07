@@ -23,7 +23,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -75,9 +75,16 @@ UART_HandleTypeDef huart3;
 PCD_HandleTypeDef hpcd_USB_OTG_FS;
 
 /* USER CODE BEGIN PV */
+const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
+const uint8_t DEB_LIMIT = 100;
+const uint32_t ATTEMPT_TIME_LIMIT = 10000;
 
 volatile uint32_t steps_goal = 0;
 volatile uint32_t steps_count = 0;
+volatile uint32_t speed = 0;
+volatile uint32_t acc_dist = 0;
+volatile uint32_t brk_dist = 0;
+volatile uint32_t attempt_time_start = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -93,7 +100,6 @@ static void MX_TIM1_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
 void turnon_stepper_motor(void){
 	HAL_GPIO_WritePin(GPIOE, MotorDriver_EN_Pin, GPIO_PIN_SET);	/* Разрешаем работу мотора*/
 	HAL_GPIO_WritePin(GPIOE, MotorDriver_RST_Pin, GPIO_PIN_SET); /* Выводим из спящего режима */
@@ -104,19 +110,33 @@ void turnoff_stepper_motor(void){
 	HAL_GPIO_WritePin(GPIOE, MotorDriver_RST_Pin, GPIO_PIN_RESET); /* Выводим из спящего режима */
 }
 
+uint32_t ddd_timer_period =0;
+
 void make_step(void) {
 	steps_count++;
+	uint32_t timer_period = MAX_PERIOD;
+	if (speed != 0) {
+		timer_period = (uint32_t)((float)MAX_PERIOD / (3.0 * (float)speed));
+	}
 	if (steps_count >= steps_goal){
 		steps_count = 0;
 		steps_goal = 0;
 		HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
 		HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
 		turnoff_stepper_motor();         /*Выключаем мотор */
+		return;
+	}else if ((steps_count < acc_dist) || (steps_goal - steps_count < brk_dist)) {
+		timer_period = timer_period * 3; // Скорость разгона и Скорость торможения
 	}
+	ddd_timer_period = timer_period;
+	__HAL_TIM_SET_AUTORELOAD(&htim1, timer_period);
 }
 
-void move_stepper_motor(uint8_t dir, uint32_t steps_g){
-	if (steps_g == 0 || steps_goal != 0) return;
+void move_stepper_motor(uint8_t dir, uint32_t steps_g,  uint32_t acceleration_dist, uint32_t braking_dist){
+	if (steps_g == 0 ||  (acceleration_dist + braking_dist > steps_g)) return;
+
+	acc_dist = acceleration_dist;
+	brk_dist = braking_dist;
 
 	turnon_stepper_motor();         /*Включаем мотор */
 	HAL_Delay(10);
@@ -126,11 +146,16 @@ void move_stepper_motor(uint8_t dir, uint32_t steps_g){
 	} else {
 		HAL_GPIO_WritePin(GPIOE, MotorDriver_DIR_Pin, GPIO_PIN_RESET);
 	}
-	steps_count = 0;
 	steps_goal = steps_g;
 
 	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1); /* Даём разрешение на работу таймера */
 	HAL_TIM_Base_Start_IT(&htim1);	/* Даём разрешение на прерывания */
+}
+
+void stop_stepper_motor(void){
+	HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
+	HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+	turnoff_stepper_motor();         /*Выключаем мотор */
 }
 
 
@@ -173,21 +198,56 @@ int main(void)
   MX_USB_OTG_FS_PCD_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-
   GPIO_PinState button_pushed;
   uint8_t move_dir = 0;
+
+  speed = 10;
+  uint32_t acceleration_dist = 300;
+  uint32_t braking_dist = 500;
+  uint32_t cmd_imp_count = 2000;
+
+  bool seckond_press = false;
+
+
+  uint32_t button_time_start = 0;
+  uint32_t button_time_finish = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  button_pushed = HAL_GPIO_ReadPin(GPIOC, USER_Btn_Pin);
-	  if (button_pushed == GPIO_PIN_SET) {
-		  move_stepper_motor(move_dir, 200);
-		  move_dir = !move_dir;
+	  if (steps_goal != 0 && ( HAL_GetTick() - attempt_time_start > ATTEMPT_TIME_LIMIT)) {
+		  stop_stepper_motor();
+		  while (1) { //
+			  HAL_Delay(10);
+		  }
 	  }
-    /* USER CODE END WHILE */
+	  button_pushed = HAL_GPIO_ReadPin(GPIOC, B1_Pin);
+	  if (button_pushed != GPIO_PIN_SET) {
+		  continue;
+	  }
+	  button_time_finish = HAL_GetTick();
+	  if(button_time_finish - button_time_start > DEB_LIMIT) {
+		  if (steps_goal == 0){
+			  attempt_time_start = HAL_GetTick();
+			  move_stepper_motor(move_dir, cmd_imp_count, acceleration_dist, braking_dist);
+			  move_dir = !move_dir;
+			  seckond_press = false;
+			  button_time_start = button_time_finish;
+			  continue;
+		  }else {
+			  seckond_press = !seckond_press;
+		  }
+		  if (seckond_press) {
+			  stop_stepper_motor();
+		  }else {
+			  move_stepper_motor(!move_dir, cmd_imp_count, acceleration_dist, braking_dist);
+		  }
+	  }
+	  button_time_start = button_time_finish;
+
+	/* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
   }
@@ -214,14 +274,16 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI|RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_BYPASS;
+  RCC_OscInitStruct.HSIState = RCC_HSI_DIV1;
+  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
-  RCC_OscInitStruct.PLL.PLLM = 2;
-  RCC_OscInitStruct.PLL.PLLN = 48;
+  RCC_OscInitStruct.PLL.PLLM = 1;
+  RCC_OscInitStruct.PLL.PLLN = 24;
   RCC_OscInitStruct.PLL.PLLP = 2;
-  RCC_OscInitStruct.PLL.PLLQ = 10;
+  RCC_OscInitStruct.PLL.PLLQ = 4;
   RCC_OscInitStruct.PLL.PLLR = 2;
   RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1VCIRANGE_3;
   RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1VCOWIDE;
@@ -235,15 +297,15 @@ void SystemClock_Config(void)
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2
                               |RCC_CLOCKTYPE_D3PCLK1|RCC_CLOCKTYPE_D1PCLK1;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
   RCC_ClkInitStruct.SYSCLKDivider = RCC_SYSCLK_DIV1;
-  RCC_ClkInitStruct.AHBCLKDivider = RCC_HCLK_DIV2;
-  RCC_ClkInitStruct.APB3CLKDivider = RCC_APB3_DIV2;
-  RCC_ClkInitStruct.APB1CLKDivider = RCC_APB1_DIV2;
-  RCC_ClkInitStruct.APB2CLKDivider = RCC_APB2_DIV2;
-  RCC_ClkInitStruct.APB4CLKDivider = RCC_APB4_DIV2;
+  RCC_ClkInitStruct.AHBCLKDivider = RCC_HCLK_DIV1;
+  RCC_ClkInitStruct.APB3CLKDivider = RCC_APB3_DIV1;
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_APB1_DIV1;
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_APB2_DIV1;
+  RCC_ClkInitStruct.APB4CLKDivider = RCC_APB4_DIV1;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_1) != HAL_OK)
   {
     Error_Handler();
   }
@@ -308,7 +370,6 @@ static void MX_TIM1_Init(void)
   /* USER CODE END TIM1_Init 0 */
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
-  TIM_SlaveConfigTypeDef sSlaveConfig = {0};
   TIM_MasterConfigTypeDef sMasterConfig = {0};
   TIM_OC_InitTypeDef sConfigOC = {0};
   TIM_BreakDeadTimeConfigTypeDef sBreakDeadTimeConfig = {0};
@@ -317,7 +378,7 @@ static void MX_TIM1_Init(void)
 
   /* USER CODE END TIM1_Init 1 */
   htim1.Instance = TIM1;
-  htim1.Init.Prescaler = 74;
+  htim1.Init.Prescaler = 63;
   htim1.Init.CounterMode = TIM_COUNTERMODE_UP;
   htim1.Init.Period = 1999;
   htim1.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
@@ -336,12 +397,6 @@ static void MX_TIM1_Init(void)
   {
     Error_Handler();
   }
-  sSlaveConfig.SlaveMode = TIM_SLAVEMODE_DISABLE;
-  sSlaveConfig.InputTrigger = TIM_TS_ITR0;
-  if (HAL_TIM_SlaveConfigSynchro(&htim1, &sSlaveConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
   sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
   sMasterConfig.MasterOutputTrigger2 = TIM_TRGO2_RESET;
   sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
@@ -350,7 +405,7 @@ static void MX_TIM1_Init(void)
     Error_Handler();
   }
   sConfigOC.OCMode = TIM_OCMODE_PWM1;
-  sConfigOC.Pulse = 0;
+  sConfigOC.Pulse = 1000;
   sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
   sConfigOC.OCNPolarity = TIM_OCNPOLARITY_HIGH;
   sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
@@ -479,52 +534,52 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOH_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
   __HAL_RCC_GPIOG_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOE, MotorDriver_EN_Pin|MotorDriver_RST_Pin|MotorDriver_DIR_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, LD1_Pin|LD3_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, LD3_Pin|LD2_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOE, MotorDriver_EN_Pin|MotorDriver_RST_Pin|MotorDriver_DIR_Pin|LD2_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(USB_PowerSwitchOn_GPIO_Port, USB_PowerSwitchOn_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(USB_OTG_FS_PWR_EN_GPIO_Port, USB_OTG_FS_PWR_EN_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pin : USER_Btn_Pin */
-  GPIO_InitStruct.Pin = USER_Btn_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  /*Configure GPIO pin : B1_Pin */
+  GPIO_InitStruct.Pin = B1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(USER_Btn_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : MotorDriver_EN_Pin MotorDriver_RST_Pin MotorDriver_DIR_Pin */
-  GPIO_InitStruct.Pin = MotorDriver_EN_Pin|MotorDriver_RST_Pin|MotorDriver_DIR_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : LD3_Pin LD2_Pin */
-  GPIO_InitStruct.Pin = LD3_Pin|LD2_Pin;
+  /*Configure GPIO pins : LD1_Pin LD3_Pin */
+  GPIO_InitStruct.Pin = LD1_Pin|LD3_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : USB_PowerSwitchOn_Pin */
-  GPIO_InitStruct.Pin = USB_PowerSwitchOn_Pin;
+  /*Configure GPIO pins : MotorDriver_EN_Pin MotorDriver_RST_Pin MotorDriver_DIR_Pin LD2_Pin */
+  GPIO_InitStruct.Pin = MotorDriver_EN_Pin|MotorDriver_RST_Pin|MotorDriver_DIR_Pin|LD2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(USB_PowerSwitchOn_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : USB_OverCurrent_Pin */
-  GPIO_InitStruct.Pin = USB_OverCurrent_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  /*Configure GPIO pin : USB_OTG_FS_PWR_EN_Pin */
+  GPIO_InitStruct.Pin = USB_OTG_FS_PWR_EN_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(USB_OverCurrent_GPIO_Port, &GPIO_InitStruct);
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(USB_OTG_FS_PWR_EN_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : USB_OTG_FS_OVCR_Pin */
+  GPIO_InitStruct.Pin = USB_OTG_FS_OVCR_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(USB_OTG_FS_OVCR_GPIO_Port, &GPIO_InitStruct);
 
 }
 
