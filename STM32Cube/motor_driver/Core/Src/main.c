@@ -88,15 +88,17 @@ typedef enum {
 } led_color;
 
 const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
-const uint8_t DEB_LIMIT = 100;
-const uint32_t ATTEMPT_TIME_LIMIT = 20000;
+const uint8_t DEB_LIMIT = 100;     // Минимальное время между разными нажатиями кнопки
+const uint32_t ATTEMPT_TIME_LIMIT = 20000; // Максимальное время одной попытки
 
 volatile uint32_t steps_goal = 0;
-volatile uint32_t steps_count = 0;
+volatile uint32_t steps_count = 0; // Номер текущего шага
 uint32_t speed = 0;
+// ускорение
 uint32_t acc_dist = 0;
 uint32_t acc_start = 0;
 uint32_t acc_stop = 0;
+// торможение
 uint32_t brk_dist = 0;
 uint32_t brk_start = 0;
 uint32_t brk_stop = 0;
@@ -124,8 +126,8 @@ void turnon_stepper_motor(void){
 }
 
 void turnoff_stepper_motor(void){
-	HAL_GPIO_WritePin(GPIOE, MotorDriver_EN_Pin, GPIO_PIN_RESET);	/* Разрешаем работу мотора*/
-	HAL_GPIO_WritePin(GPIOE, MotorDriver_RST_Pin, GPIO_PIN_RESET); /* Выводим из спящего режима */
+	HAL_GPIO_WritePin(GPIOE, MotorDriver_EN_Pin, GPIO_PIN_RESET);	/* Запрещаем работу мотора*/
+	HAL_GPIO_WritePin(GPIOE, MotorDriver_RST_Pin, GPIO_PIN_RESET); /* Вводим в спящий режим */
 }
 
 uint32_t ddd_timer_period =0;
@@ -171,14 +173,14 @@ void make_step(void) {
 		else if (steps_count  >= brk_start) step_t = BRAKING_STEP;
 		break;
 	case BRAKING_STEP:
-		timer_period = brk_period(timer_period); // Период для торможения
-		if (steps_count > brk_stop) {
+		if (steps_count >= brk_stop) {
 			HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
 			HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
 			turnoff_stepper_motor();         /*Выключаем мотор */
 			set_led(GREEN_LED, GPIO_PIN_SET);
 			set_led(YELLOW_LED, GPIO_PIN_SET);
 		}
+		timer_period = brk_period(timer_period); // Период для торможения
 		break;
 	}
 	ddd_timer_period = timer_period;
@@ -280,16 +282,16 @@ int main(void)
   MX_USB_OTG_FS_PCD_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-  GPIO_PinState button_pushed;
-  uint8_t move_dir = 0;
-
   speed = 10;
   uint32_t acceleration_dist = 100;
   uint32_t braking_dist = 100;
   uint32_t cmd_imp_count = 800;
 
-  bool seckond_press = false;
 
+  GPIO_PinState button_pushed;
+  uint8_t move_dir = 0;
+
+  bool seckond_press = false;
 
   uint32_t button_time_start = 0;
   uint32_t button_time_finish = 0;
@@ -309,6 +311,10 @@ int main(void)
 	  }
 	  if (steps_goal != 0 && ( HAL_GetTick() - attempt_time_start > ATTEMPT_TIME_LIMIT)) { // Время исполнения попытки превысило порог
 		  stop_stepper_motor();
+		  HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
+		  HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+
+		  set_led(YELLOW_LED, GPIO_PIN_RESET);
 		  set_led(GREEN_LED, GPIO_PIN_RESET);
 		  set_led(RED_LED, GPIO_PIN_SET);
 		  while (1) {                        // Программа ожидает перезапуск
