@@ -77,14 +77,24 @@ PCD_HandleTypeDef hpcd_USB_OTG_FS;
 /* USER CODE BEGIN PV */
 const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
 const uint8_t DEB_LIMIT = 100;
-const uint32_t ATTEMPT_TIME_LIMIT = 10000;
+const uint32_t ATTEMPT_TIME_LIMIT = 100000;
 
 volatile uint32_t steps_goal = 0;
 volatile uint32_t steps_count = 0;
 volatile uint32_t speed = 0;
 volatile uint32_t acc_dist = 0;
+volatile uint32_t acc_start = 0;
+volatile uint32_t acc_stop = 0;
 volatile uint32_t brk_dist = 0;
+volatile uint32_t brk_start = 0;
+volatile uint32_t brk_stop = 0;
 volatile uint32_t attempt_time_start = 0;
+typedef enum {
+    ACCELERATION_STEP,
+    BASIC_STEP,
+    BRAKING_STEP
+} step_type;
+step_type step_t = ACCELERATION_STEP;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -112,31 +122,72 @@ void turnoff_stepper_motor(void){
 
 uint32_t ddd_timer_period =0;
 
-void make_step(void) {
-	steps_count++;
-	uint32_t timer_period = MAX_PERIOD;
+uint32_t base_period(){
 	if (speed != 0) {
-		timer_period = (uint32_t)((float)MAX_PERIOD / (3.0 * (float)speed));
-	}
+		return (uint32_t)((float)MAX_PERIOD / ((float)speed));
+		}
+	return MAX_PERIOD;
+}
+
+uint32_t acc_period(uint32_t base_period){
+	float dP = ((float)(MAX_PERIOD - base_period))/((float)(acc_stop - acc_start));
+	return MAX_PERIOD - (int32_t)((float)((steps_count - acc_start) * dP));
+}
+
+uint32_t brk_period(uint32_t base_period){
+	float dP = ((float)(MAX_PERIOD - base_period))/((float)(brk_stop - brk_start));
+	return MAX_PERIOD - (int32_t)((float)(brk_stop - steps_count) * dP);
+}
+
+void make_step(void) {
 	if (steps_count >= steps_goal){
-		steps_count = 0;
-		steps_goal = 0;
-		HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
-		HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
-		turnoff_stepper_motor();         /*Выключаем мотор */
-		return;
-	}else if ((steps_count < acc_dist) || (steps_goal - steps_count < brk_dist)) {
-		timer_period = timer_period * 3; // Скорость разгона и Скорость торможения
+			steps_count = 0;
+			steps_goal = 0;
+			step_t = ACCELERATION_STEP;
+			HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
+			HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+			turnoff_stepper_motor();         /*Выключаем мотор */
+			return;
+	}
+
+	uint32_t timer_period = base_period();   // Считаем период таймера
+	switch (step_t) {
+	case BASIC_STEP :
+		if (steps_count  >= brk_start) step_t = BRAKING_STEP;
+		break;
+	case ACCELERATION_STEP:
+		timer_period = acc_period(timer_period); // Период для ускорения
+		if (steps_count  >= acc_stop) step_t = BASIC_STEP;
+		else if (steps_count  >= brk_start) step_t = BRAKING_STEP;
+		break;
+	case BRAKING_STEP:
+		timer_period = brk_period(timer_period); // Период для торможения
+		if (steps_count > brk_stop) {
+			HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
+			HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+			turnoff_stepper_motor();         /*Выключаем мотор */
+		}
+		break;
 	}
 	ddd_timer_period = timer_period;
-	__HAL_TIM_SET_AUTORELOAD(&htim1, timer_period);
+	__HAL_TIM_SET_AUTORELOAD(&htim1, timer_period);  // Устанавливаем период таймера
+	steps_count++;
+
 }
 
 void move_stepper_motor(uint8_t dir, uint32_t steps_g,  uint32_t acceleration_dist, uint32_t braking_dist){
 	if (steps_g == 0 ||  (acceleration_dist + braking_dist > steps_g)) return;
+	steps_goal = steps_g;
 
 	acc_dist = acceleration_dist;
+	acc_start = steps_count;
+	acc_stop = acc_start + acc_dist;
+
 	brk_dist = braking_dist;
+	brk_start = steps_goal - braking_dist;
+	brk_stop = steps_goal;
+
+	step_t = ACCELERATION_STEP;
 
 	turnon_stepper_motor();         /*Включаем мотор */
 	HAL_Delay(10);
@@ -146,21 +197,20 @@ void move_stepper_motor(uint8_t dir, uint32_t steps_g,  uint32_t acceleration_di
 	} else {
 		HAL_GPIO_WritePin(GPIOE, MotorDriver_DIR_Pin, GPIO_PIN_RESET);
 	}
-	steps_goal = steps_g;
 
 	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1); /* Даём разрешение на работу таймера */
 	HAL_TIM_Base_Start_IT(&htim1);	/* Даём разрешение на прерывания */
 }
 
 void stop_stepper_motor(void){
-	HAL_TIM_Base_Stop_IT(&htim1);    /* Запрещаем прерывания*/
-	HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
-	turnoff_stepper_motor();         /*Выключаем мотор */
+	brk_start = steps_count;
+	brk_stop = brk_start + brk_dist;
 }
 
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
-	if (htim->Instance == TIM1) make_step();
+	if (htim->Instance != TIM1) return;
+	make_step();
 }
 
 /* USER CODE END 0 */
