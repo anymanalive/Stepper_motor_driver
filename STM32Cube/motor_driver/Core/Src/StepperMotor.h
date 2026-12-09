@@ -5,8 +5,10 @@
  *      Author: Anna
  */
 
-#ifndef SRC_STEPPER_MOTOR_H_
-#define SRC_STEPPER_MOTOR_H_
+#ifndef SRC_STEPPERMOTOR_H_
+#define SRC_STEPPERMOTOR_H_
+
+#include "PinoutInfo.h"
 
 
 typedef enum {
@@ -16,10 +18,10 @@ typedef enum {
 } step_type;
 
 
-class stepper_motor {
+class StepperMotor {
 public:
-	stepper_motor();
-	virtual ~stepper_motor();
+	StepperMotor(PinoutInfo step, PinoutInfo dir, PinoutInfo en, PinoutInfo rst);
+	virtual ~StepperMotor();
 
 	void motor_start();
 	void motor_stop(void);
@@ -62,4 +64,4 @@ private:
 
 };
 
-#endif /* SRC_STEPPER_MOTOR_H_ */
+#endif /* SRC_STEPPERMOTOR_H_ */

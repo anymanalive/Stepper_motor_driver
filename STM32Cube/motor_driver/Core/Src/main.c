@@ -121,8 +121,9 @@ static void MX_TIM1_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 void turnon_stepper_motor(void){
-	HAL_GPIO_WritePin(GPIOE, MotorDriver_EN_Pin, GPIO_PIN_SET);	/* Разрешаем работу мотора*/
 	HAL_GPIO_WritePin(GPIOE, MotorDriver_RST_Pin, GPIO_PIN_SET); /* Выводим из спящего режима */
+	HAL_Delay(1);
+	HAL_GPIO_WritePin(GPIOE, MotorDriver_EN_Pin, GPIO_PIN_SET);	/* Разрешаем работу мотора*/
 }
 
 void turnoff_stepper_motor(void){
@@ -185,6 +186,7 @@ void make_step(void) {
 	}
 	ddd_timer_period = timer_period;
 	__HAL_TIM_SET_AUTORELOAD(&htim1, timer_period);  // Устанавливаем период таймера
+	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, timer_period / 2); // Всегда держим меандр 50%
 	steps_count++;
 
 }
@@ -282,10 +284,10 @@ int main(void)
   MX_USB_OTG_FS_PCD_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-  speed = 10;
-  uint32_t acceleration_dist = 100;
-  uint32_t braking_dist = 100;
-  uint32_t cmd_imp_count = 800;
+  speed = 100;
+  uint32_t acceleration_dist = 200;
+  uint32_t braking_dist = 200;
+  uint32_t cmd_imp_count = 3200;
 
 
   GPIO_PinState button_pushed;
@@ -298,6 +300,8 @@ int main(void)
   uint32_t led_timer = 0;
 
   set_led(GREEN_LED, GPIO_PIN_SET);
+
+//  turnon_stepper_motor(); // TODO DELETE ME
 
   /* USER CODE END 2 */
 
