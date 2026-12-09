@@ -89,7 +89,7 @@ typedef enum {
 
 const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
 const uint8_t DEB_LIMIT = 100;     // Минимальное время между разными нажатиями кнопки
-const uint32_t ATTEMPT_TIME_LIMIT = 20000; // Максимальное время одной попытки
+const uint32_t ATTEMPT_TIME_LIMIT = 60000; // Максимальное время одной попытки (предел времени), мс
 
 volatile uint32_t steps_goal = 0;
 volatile uint32_t steps_count = 0; // Номер текущего шага
@@ -284,10 +284,10 @@ int main(void)
   MX_USB_OTG_FS_PCD_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-  speed = 100;
+  speed = 500;							// Скорость
   uint32_t acceleration_dist = 200;
   uint32_t braking_dist = 200;
-  uint32_t cmd_imp_count = 3200;
+  uint32_t cmd_imp_count = 12000;		// Количество шагов (N)
 
 
   GPIO_PinState button_pushed;
@@ -300,8 +300,6 @@ int main(void)
   uint32_t led_timer = 0;
 
   set_led(GREEN_LED, GPIO_PIN_SET);
-
-//  turnon_stepper_motor(); // TODO DELETE ME
 
   /* USER CODE END 2 */
 
