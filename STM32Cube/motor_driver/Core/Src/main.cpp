@@ -150,6 +150,26 @@ uint32_t brk_period(uint32_t base_period){
 	return MAX_PERIOD - (int32_t)((float)(brk_stop - steps_count) * dP);
 }
 
+void set_led(led_color color, GPIO_PinState pin_state) {
+	GPIO_TypeDef * x;
+	uint16_t pin;
+	switch (color) {
+	case GREEN_LED:
+		x = GPIOB;
+		pin = LD1_Pin;
+		break;
+	case YELLOW_LED:
+		x = GPIOE;
+		pin = LD2_Pin;
+		break;
+	case RED_LED:
+		x = GPIOB;
+		pin = LD3_Pin;
+		break;
+	}
+	HAL_GPIO_WritePin(x, pin, pin_state);
+}
+
 void make_step(void) {
 	if (steps_count >= steps_goal){
 			steps_count = 0;
@@ -229,25 +249,6 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
 	make_step();
 }
 
-void set_led(led_color color, GPIO_PinState pin_state) {
-	GPIO_TypeDef * x;
-	uint16_t pin;
-	switch (color) {
-	case GREEN_LED:
-		x = GPIOB;
-		pin = LD1_Pin;
-		break;
-	case YELLOW_LED:
-		x = GPIOE;
-		pin = LD2_Pin;
-		break;
-	case RED_LED:
-		x = GPIOB;
-		pin = LD3_Pin;
-		break;
-	}
-	HAL_GPIO_WritePin(x, pin, pin_state);
-}
 
 /* USER CODE END 0 */
 

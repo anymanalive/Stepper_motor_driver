@@ -4,7 +4,7 @@
 
 #include "LedIndication.h"
 
-LedIndication::LedIndication(PinoutInfo led_pinout) {
+LedIndication::LedIndication(PinoutInfo *led_pinout) {
 	_led_pinout = led_pinout;
 }
 
@@ -13,11 +13,11 @@ LedIndication::~LedIndication() {
 }
 
 void LedIndication::write_led(GPIO_PinState pin_state){
-	HAL_GPIO_WritePin(_led_pinout._GPIOx, _led_pinout._GPIO_Pin, pin_state);
+	HAL_GPIO_WritePin(_led_pinout->_GPIOx, _led_pinout->_GPIO_Pin, pin_state);
 }
 
 void LedIndication::toggle_led(){
-	HAL_GPIO_TogglePin(_led_pinout._GPIOx, _led_pinout._GPIO_Pin);
+	HAL_GPIO_TogglePin(_led_pinout->_GPIOx, _led_pinout->_GPIO_Pin);
 }
 
 void LedIndication::blink_led(uint32_t delay){

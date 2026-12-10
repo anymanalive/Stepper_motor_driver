@@ -5,10 +5,11 @@
  *
  */
 
+
 #include "StepperMotor.h"
 
-StepperMotor::StepperMotor(PinoutInfo step, PinoutInfo dir,
-						   PinoutInfo en, PinoutInfo rst) {
+StepperMotor::StepperMotor(PinoutInfo *step, PinoutInfo *dir,
+						   PinoutInfo *en, PinoutInfo *rst) {
 	_step = step;
 	_dir = dir;
 	_en = en;
@@ -24,23 +25,23 @@ StepperMotor::~StepperMotor(void) {
 //
 //}
 
-StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для трможения и остановки
+void StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для трможения и остановки
 	_brk_start = _steps_count;
 	_brk_stop = _brk_start + _brk_dist;
 }
 
 void StepperMotor::turnon_motor(void){
 	// Обнуляем dir - он же mode4. Step - он же mode3 обнулён, так как таймер ещё отключен
-	HAL_GPIO_WritePin(_dir._GPIOx, _dir._GPIO_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(_dir->_GPIOx, _dir->_GPIO_Pin, GPIO_PIN_RESET);
 	HAL_Delay(5);
 
 	power_up_motor();         			// Запитываем мотор, modes считались
 	HAL_Delay(5);
 
 	if (_move_dir == true) {
-		HAL_GPIO_WritePin(_dir._GPIOx, _dir._GPIO_Pin, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(_dir->_GPIOx, _dir->_GPIO_Pin, GPIO_PIN_SET);
 	} else {
-		HAL_GPIO_WritePin(_dir._GPIOx, _dir._GPIO_Pin, GPIO_PIN_RESET);
+		HAL_GPIO_WritePin(_dir->_GPIOx, _dir->_GPIO_Pin, GPIO_PIN_RESET);
 	}
 
 	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1); 	// Даём разрешение на работу таймера
@@ -55,14 +56,14 @@ void StepperMotor::turnoff_motor(void){
 }
 
 void StepperMotor::power_up_motor(void){
-	HAL_GPIO_WritePin(_rst._GPIOx, _rst._GPIO_Pin, GPIO_PIN_SET); 	// Выводим из спящего режима
+	HAL_GPIO_WritePin(_rst->_GPIOx, _rst->_GPIO_Pin, GPIO_PIN_SET); 	// Выводим из спящего режима
 	HAL_Delay(1);
-	HAL_GPIO_WritePin(_en._GPIOx, _en._GPIO_Pin, GPIO_PIN_SET);		// Разрешаем работу мотора
+	HAL_GPIO_WritePin(_en->_GPIOx, _en->_GPIO_Pin, GPIO_PIN_SET);		// Разрешаем работу мотора
 }
 
 void StepperMotor::power_downf_motor(void){
-	HAL_GPIO_WritePin(_en._GPIOx, _en._GPIO_Pi, GPIO_PIN_RESET);	// Запрещаем работу мотора
-	HAL_GPIO_WritePin(_rst._GPIOx, _rst._GPIO_Pin, GPIO_PIN_RESET); // Вводим в спящий режим
+	HAL_GPIO_WritePin(_en->_GPIOx, _en->_GPIO_Pin, GPIO_PIN_RESET);	// Запрещаем работу мотора
+	HAL_GPIO_WritePin(_rst->_GPIOx, _rst->_GPIO_Pin, GPIO_PIN_RESET); // Вводим в спящий режим
 }
 
 	// Задание переменных //
@@ -94,7 +95,7 @@ uint32_t StepperMotor::calc_base_period(void){   // Подсчёт период�
 }
 
 uint32_t StepperMotor::calc_acc_period(void){ // В данном случае зависимость линейная
-	if (_acc_stop <= acc_start) {
+	if (_acc_stop <= _acc_start) {
 			return _base_period;
 		}
 	float dP = ((float)(MAX_PERIOD - _base_period))/((float)(_acc_stop - _acc_start));
@@ -102,19 +103,19 @@ uint32_t StepperMotor::calc_acc_period(void){ // В данном случае з
 }
 
 uint32_t StepperMotor::calc_brk_period(void){   // В данном случае зависимость линейная
-	if (brk_stop <= brk_start) {
+	if (_brk_stop <= _brk_start) {
 		return _base_period;
 	}
-	float dP = ((float)(MAX_PERIOD - _base_period))/((float)(brk_stop - brk_start));
-	return MAX_PERIOD - (int32_t)((float)(brk_stop - _steps_count) * dP);
+	float dP = ((float)(MAX_PERIOD - _base_period))/((float)(_brk_stop - _brk_start));
+	return MAX_PERIOD - (int32_t)((float)(_brk_stop - _steps_count) * dP);
 }
 	// --------//
 
 
 
 void StepperMotor::move_stepper_motor(bool move_dir, uint32_t steps_goal){
-	if (steps_g == 0 ||  (_acc_dist + _brk_dist > steps_g)) return;
-	_steps_goal = steps_g;
+	if (steps_goal == 0 ||  (_acc_dist + _brk_dist > steps_goal)) return;
+	_steps_goal = steps_goal;
 
 	_acc_start = _steps_count;
 	_acc_stop = _acc_start + _acc_dist;

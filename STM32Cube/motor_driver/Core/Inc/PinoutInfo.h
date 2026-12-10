@@ -5,6 +5,8 @@
 #ifndef SRC_PINOUTINFO_H_
 #define SRC_PINOUTINFO_H_
 
+#include "stm32h7xx_hal.h"
+
 class PinoutInfo {
 public:
 	PinoutInfo(GPIO_TypeDef * GPIOx, uint16_t GPIO_Pin);

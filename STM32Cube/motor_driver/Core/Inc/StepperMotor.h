@@ -9,6 +9,10 @@
 #define SRC_STEPPERMOTOR_H_
 
 #include <stdbool.h>
+#include "stm32h7xx_hal.h"
+
+#include "PinoutInfo.h"
+#include "LedIndication.h"
 
 
 typedef enum {
@@ -20,7 +24,7 @@ typedef enum {
 
 class StepperMotor {
 public:
-	StepperMotor(PinoutInfo step, PinoutInfo dir, PinoutInfo en, PinoutInfo rst);
+	StepperMotor(PinoutInfo *step, PinoutInfo *dir, PinoutInfo *en, PinoutInfo *rst);
 	virtual ~StepperMotor(void);
 
 	void motor_start(void);
@@ -35,10 +39,10 @@ private:
 	const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
 	const uint8_t DEB_LIMIT = 100;     // Минимальное время между разными нажатиями кнопки, мс
 
-	PinoutInfo _step;
-	PinoutInfo _dir;
-	PinoutInfo _en;
-	PinoutInfo _rst;
+	PinoutInfo *_step;
+	PinoutInfo *_dir;
+	PinoutInfo *_en;
+	PinoutInfo *_rst;
 
 	volatile uint32_t _steps_goal = 0;
 	volatile uint32_t _steps_count = 0; // Номер текущего шага
