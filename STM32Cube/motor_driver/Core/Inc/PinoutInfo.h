@@ -1,0 +1,16 @@
+/*
+ * Класс для хранения информации о номере и группе ножки
+ */
+
+#ifndef SRC_PINOUTINFO_H_
+#define SRC_PINOUTINFO_H_
+
+class PinoutInfo {
+public:
+	PinoutInfo(GPIO_TypeDef * GPIOx, uint16_t GPIO_Pin);
+	virtual ~PinoutInfo();
+	GPIO_TypeDef * _GPIOx;
+	uint16_t _GPIO_Pin;
+};
+
+#endif /* SRC_PINOUTINFO_H_ */

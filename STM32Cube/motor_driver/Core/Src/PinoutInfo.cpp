@@ -1,18 +1,16 @@
 /*
- * pinoutinfo.cpp
  *
- *  Created on: Dec 8, 2026
- *      Author: Anna
  */
 
 #include "PinoutInfo.h"
 
-PinoutInfo::PinoutInfo() {
-	// TODO Auto-generated constructor stub
-
+PinoutInfo::PinoutInfo(GPIO_TypeDef * GPIOx, uint16_t GPIO_Pin) {
+	_GPIOx = GPIOx;
+	_GPIO_Pin = GPIO_Pin;
 }
 
 PinoutInfo::~PinoutInfo() {
-	// TODO Auto-generated destructor stub
+	_GPIOx = nullptr;
+	_GPIO_Pin = 0;
 }
 
