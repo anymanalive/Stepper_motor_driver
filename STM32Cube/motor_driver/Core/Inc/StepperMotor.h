@@ -14,26 +14,29 @@
 #include "PinoutInfo.h"
 #include "LedIndication.h"
 
-typedef enum { //TODO
+typedef enum {
 	ACCELERATION_STEP,
 	BASIC_STEP,
 	BRAKING_STEP,
 	STOP,
 	PAUSE,
-	_ERROR // TODO rename
+	_ERROR
 } action_type;
 
+extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim);
 
 class StepperMotor {
+	// Разрешаем коллбэку доступ к private-полям класса
+	friend void ::HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim);
 public:
 	StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
-				 TIM_HandleTypeDef *htim, TIM_TypeDef tim_number, uint32_t tim_channel);
+				 TIM_HandleTypeDef *htim, uint32_t tim_channel);
 	virtual ~StepperMotor(void);
 
-	HAL_StatusTypeDef execute_command(comand_type comand); //TODO при неверной команде выдаёт HAL_ERROR
+//	HAL_StatusTypeDef execute_command(comand_type comand); //todo       при неверной команде выдаёт HAL_ERROR
 
-	void motor_start(void); //TODO delete
-	void motor_stop(void); //TODO delete
+	void motor_start(void); //TODO переименовать move_stepper_motor в неё
+	void motor_stop(void); //todo доработать или удалить?
 
 	void set_speed(uint32_t speed);
 	void set_acc_dist(uint32_t acceleration_dist);
@@ -41,17 +44,18 @@ public:
 
 	action_type ask_action();
 private:
-	const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
-	const uint8_t DEB_LIMIT = 100;     // Минимальное время между разными нажатиями кнопки, мс
+	// Указатель на созданный мотор для доступа из прерывания
+	static StepperMotor* _instance;
+	TIM_HandleTypeDef *_htim;
 
-	const PinoutInfo _dir;
+	const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
+
+	PinoutInfo _dir;
 	PinoutInfo _en;
 	PinoutInfo _rst;
-	TIM_HandleTypeDef *_htim;
-	TIM_TypeDef _tim_number;         // Типа TIM1 или др.
 	uint32_t _tim_channel;
 
-	volatile uint32_t _steps_goal = 0;
+	volatile uint32_t _steps_goal = 0;	// todo проверить, что ещё volatile
 	volatile uint32_t _steps_count = 0; // Номер текущего шага
 	bool _move_dir = false;
 	uint32_t _speed = 0;
@@ -79,9 +83,12 @@ private:
 
 	void make_step(void);
 	void move_stepper_motor(bool move_dir, uint32_t steps_goal);
-
-
-
 };
 
 #endif /* SRC_STEPPERMOTOR_H_ */
+
+
+
+
+
+

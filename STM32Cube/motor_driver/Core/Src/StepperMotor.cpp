@@ -8,16 +8,24 @@
 
 #include "StepperMotor.h"
 
+// Инициализируем статический указатель
+StepperMotor* StepperMotor::_instance = nullptr;
+
 StepperMotor::StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
-						   TIM_HandleTypeDef *htim, TIM_TypeDef tim_number,
-						   uint32_t tim_channel) : _dir(dir), _en(en), _rst(rst) {
+						   TIM_HandleTypeDef *htim, uint32_t tim_channel) :
+						   _dir(dir), _en(en), _rst(rst) {
 	_htim = htim;
-	_tim_number = tim_number;
 	_tim_channel = tim_channel;
+	_instance = this;	// Запоминаем текущий объект мотора
 }
 
-StepperMotor::~StepperMotor(void) {
-	// TODO Auto-generated destructor stub
+StepperMotor::~StepperMotor(void) { // todo дополнить при необходимости
+	_instance = nullptr;
+	_htim = nullptr;
+
+//	const PinoutInfo _dir;  // это указатели??
+//	PinoutInfo _en;
+//	PinoutInfo _rst;
 }
 
 //StepperMotor::motor_start(void){
@@ -25,7 +33,7 @@ StepperMotor::~StepperMotor(void) {
 //}
 
 	// Запуск/остановка, вкл/откл питания мотора //
-void StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для трможения и остановки
+void StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для торможения и остановки
 	_brk_start = _steps_count;
 	_brk_stop = _brk_start + _brk_dist;
 }
@@ -57,7 +65,7 @@ void StepperMotor::turnoff_motor(void){
 
 void StepperMotor::power_up_motor(void){
 	HAL_GPIO_WritePin(_rst._GPIOx, _rst._GPIO_Pin, GPIO_PIN_SET); 	// Выводим из спящего режима
-	HAL_Delay(1);
+//	HAL_Delay(1); // todo delete
 	HAL_GPIO_WritePin(_en._GPIOx, _en._GPIO_Pin, GPIO_PIN_SET);		// Разрешаем работу мотора
 }
 
@@ -134,7 +142,6 @@ void StepperMotor::make_step(void) {
 	if (_steps_count >= _steps_goal){		// Если достигли цели
 			_steps_count = 0;
 			_steps_goal = 0;
-//			_current_action = ACCELERATION_STEP;
 			_current_action = STOP;
 			turnoff_motor();
 			set_led(GREEN_LED, GPIO_PIN_SET);
@@ -169,18 +176,16 @@ void StepperMotor::make_step(void) {
 }
 
 
-//TODO сделать частью класса
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef _htim){
-	if (htim->Instance != _tim_number) return;
-	make_step();
+extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+	 // Проверяем, что объект создан и прерывание пришло именно от нашего таймера
+	    if (StepperMotor::_instance != nullptr
+	    	&& htim == StepperMotor::_instance->_htim) {
+	    	StepperMotor::_instance->make_step();
+	    }
 }
 
 
-
-
-
-
-//TODO delete
+//todo delete
 //HAL_StatusTypeDef  StepperMotor::execute_command(comand_type comand){
 //	if (comand == _ex_comand) return HAL_ERROR;
 //
