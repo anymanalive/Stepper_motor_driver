@@ -24,7 +24,8 @@ typedef enum {
 
 class StepperMotor {
 public:
-	StepperMotor(PinoutInfo *step, PinoutInfo *dir, PinoutInfo *en, PinoutInfo *rst);
+	StepperMotor(PinoutInfo *step, PinoutInfo *dir, PinoutInfo *en, PinoutInfo *rst,
+				 TIM_HandleTypeDef *htim, uint32_t tim_channel);
 	virtual ~StepperMotor(void);
 
 	void motor_start(void);
@@ -43,6 +44,8 @@ private:
 	PinoutInfo *_dir;
 	PinoutInfo *_en;
 	PinoutInfo *_rst;
+	TIM_HandleTypeDef *_htim;
+	uint32_t _tim_channel;
 
 	volatile uint32_t _steps_goal = 0;
 	volatile uint32_t _steps_count = 0; // Номер текущего шага

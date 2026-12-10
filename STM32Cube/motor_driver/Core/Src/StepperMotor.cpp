@@ -9,12 +9,14 @@
 #include "StepperMotor.h"
 
 StepperMotor::StepperMotor(PinoutInfo *step, PinoutInfo *dir,
-						   PinoutInfo *en, PinoutInfo *rst) {
+						   PinoutInfo *en, PinoutInfo *rst,
+						   TIM_HandleTypeDef *htim, uint32_t tim_channel) {
 	_step = step;
 	_dir = dir;
 	_en = en;
 	_rst = rst;
-
+	_htim = htim;
+	_tim_channel = tim_channel;
 }
 
 StepperMotor::~StepperMotor(void) {
@@ -44,13 +46,13 @@ void StepperMotor::turnon_motor(void){
 		HAL_GPIO_WritePin(_dir->_GPIOx, _dir->_GPIO_Pin, GPIO_PIN_RESET);
 	}
 
-	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1); 	// Даём разрешение на работу таймера
-	HAL_TIM_Base_Start_IT(&htim1);				// Даём разрешение на прерывания
+	HAL_TIM_PWM_Start(_htim, _tim_channel); 	// Даём разрешение на работу таймера
+	HAL_TIM_Base_Start_IT(_htim);				// Даём разрешение на прерывания
 }
 
 void StepperMotor::turnoff_motor(void){
-	HAL_TIM_Base_Stop_IT(&htim1);    			// Запрещаем прерывания
-	HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
+	HAL_TIM_Base_Stop_IT(_htim);    			// Запрещаем прерывания
+	HAL_TIM_PWM_Stop(_htim, _tim_channel);
 
 	power_downf_motor();         				// Отключаем питание мотора
 }
