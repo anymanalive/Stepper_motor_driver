@@ -36,9 +36,9 @@ public:
 	Manager(TIM_HandleTypeDef* htim);
 	virtual ~Manager(void);
 
-	void setup_motor();
+	void setup_motor(); // Не для пользователя пока что
 	void setup_leds();
-	void setup_button();
+	void setup_button(); //
 	void set_attempt_time_limit(uint32_t attempt_time_limit); // Максимальное время одной попытки, мс
 	void run(uint32_t cmd_imp_count, uint8_t move_dir);
 private:

@@ -22,7 +22,7 @@ void Manager::setup_motor(){
 
 	motor.init(dir_pinout, en_pinout, rst_pinout, _htim, TIM_CHANNEL_1);
 
-	motor.set_speed(500);
+	motor.set_speed(100);
 	motor.set_acc_dist(200);
 	motor.set_brk_dist(200);
 }
@@ -63,7 +63,7 @@ void Manager::run(uint32_t cmd_imp_count, uint8_t move_dir) { // Количес�
 	if (TIM1->CR1 & TIM_CR1_CEN ) { // Мигаем зелёным при движении
 		Green_led.blink_led(500);
 	}
-	if (_steps_goal != 0 && ( HAL_GetTick() - _attempt_time_start > _attempt_time_limit)) { // Время исполнения попытки превысило порог
+	if (current_action != STOP && ( HAL_GetTick() - _attempt_time_start > _attempt_time_limit)) { // Время исполнения попытки превысило порог
 		  motor.motor_emergency_stop();
 
 		  Green_led.write_led(GPIO_PIN_RESET);
@@ -79,10 +79,10 @@ void Manager::run(uint32_t cmd_imp_count, uint8_t move_dir) { // Количес�
 	}
 	button.button_time_finish = HAL_GetTick();
 	if(button.button_time_finish - button.button_time_start > button.DEB_LIMIT) {
-		  if (_steps_goal == 0){ 						 // Начало движения (начало попытки)
+		  if (current_action == STOP){ 						 // Начало движения (начало попытки)
 			  _attempt_time_start = HAL_GetTick();
 
-			  motor.motor_run(_move_dir, cmd_imp_count);
+			  motor.motor_run(_move_dir, _steps_goal);
 			  _move_dir = !_move_dir;
 
 			  Green_led.blink_led(500);
@@ -99,7 +99,7 @@ void Manager::run(uint32_t cmd_imp_count, uint8_t move_dir) { // Количес�
 		  }else { 										// Продолжение движения
 			  Yellow_led.write_led(GPIO_PIN_RESET);
 			  Green_led.write_led(GPIO_PIN_SET);
-			  motor.motor_run(!_move_dir, cmd_imp_count);
+			  motor.motor_run(!_move_dir, _steps_goal);
 		  }
 	}
 	button.button_time_start = button.button_time_finish;

@@ -87,7 +87,7 @@ private:
 	uint32_t _brk_start = 0;
 	uint32_t _brk_stop = 0;
 
-	action_type _current_action = ACCELERATION_STEP;
+	action_type _current_action = STOP;
 //	comand_type _ex_comand = STOP;
 private:
 	void turnon_motor(void);

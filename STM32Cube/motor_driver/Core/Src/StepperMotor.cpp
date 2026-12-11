@@ -74,7 +74,7 @@ void StepperMotor::turnoff_motor(void){
 
 void StepperMotor::power_up_motor(void){
 	HAL_GPIO_WritePin(_rst._GPIOx, _rst._GPIO_Pin, GPIO_PIN_SET); 	// Выводим из спящего режима
-//	HAL_Delay(1); // todo delete
+	HAL_Delay(1); // Без него не работает!!
 	HAL_GPIO_WritePin(_en._GPIOx, _en._GPIO_Pin, GPIO_PIN_SET);		// Разрешаем работу мотора
 }
 
@@ -113,7 +113,7 @@ uint32_t StepperMotor::calc_acc_period(void){ // В данном случае з
 			return _base_period;
 		}
 	float dP = ((float)(MAX_PERIOD - _base_period))/((float)(_acc_stop - _acc_start));
-	return MAX_PERIOD - (int32_t)((float)((_steps_count - _acc_start) * dP));
+	return MAX_PERIOD - (int32_t)((float)((1 +_steps_count - _acc_start) * dP));
 }
 
 uint32_t StepperMotor::calc_brk_period(void){   // В данном случае зависимость линейная
