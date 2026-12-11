@@ -6,7 +6,10 @@
 #include "Button.h"
 
 Button::Button() {
-	// TODO Auto-generated constructor stub
+	seckond_press = false;
+
+	button_time_start = 0;
+	button_time_finish = 0;
 
 }
 

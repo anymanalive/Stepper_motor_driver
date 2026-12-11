@@ -43,6 +43,10 @@ void StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для
 	_brk_stop = _brk_start + _brk_dist;
 }
 
+void StepperMotor::motor_emergency_stop(void){
+	turnoff_motor();
+}
+
 void StepperMotor::turnon_motor(void){
 	// Обнуляем dir - он же mode4. Step - он же mode3 обнулён, так как таймер ещё отключен
 	HAL_GPIO_WritePin(_dir._GPIOx, _dir._GPIO_Pin, GPIO_PIN_RESET);
@@ -127,7 +131,7 @@ action_type StepperMotor::ask_action(){
 }
 
 // motor_start
-void StepperMotor::move_stepper_motor(bool move_dir, uint32_t steps_goal){
+void StepperMotor::motor_run(bool move_dir, uint32_t steps_goal){
 	if (steps_goal == 0 ||  (_acc_dist + _brk_dist > steps_goal)) return;
 	_move_dir = move_dir;
 	_steps_goal = steps_goal;
@@ -149,8 +153,6 @@ void StepperMotor::make_step(void) {
 			_steps_goal = 0;
 			_current_action = STOP;
 			turnoff_motor();
-			set_led(GREEN_LED, GPIO_PIN_SET);
-			set_led(YELLOW_LED, GPIO_PIN_RESET);
 			return;
 	}
 
@@ -168,8 +170,6 @@ void StepperMotor::make_step(void) {
 		if (_steps_count >= _brk_stop) {
 			turnoff_motor();
 			_current_action = PAUSE;
-			set_led(GREEN_LED, GPIO_PIN_SET);
-			set_led(YELLOW_LED, GPIO_PIN_SET);
 		}
 		timer_period = calc_brk_period(); // Период для торможения
 		break;
@@ -177,7 +177,6 @@ void StepperMotor::make_step(void) {
 	__HAL_TIM_SET_AUTORELOAD(_htim, timer_period);  // Устанавливаем период таймера
 	__HAL_TIM_SET_COMPARE(_htim, _tim_channel, timer_period / 2); // Всегда держим меандр 50%
 	_steps_count++;
-
 }
 
 
@@ -196,8 +195,8 @@ extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 //
 //	switch (comand){
 //	case START_OR_CONTINUE:
-//		if (_ex_comand == PAUSE) move_stepper_motor(_dir, _steps_goal);
-//		else move_stepper_motor();
+//		if (_ex_comand == PAUSE) motor_run(_dir, _steps_goal);
+//		else motor_run();
 //		break;
 //	case STOP:
 //
@@ -214,8 +213,8 @@ extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 //		break;
 //	}
 //	return HAL_OK; // Введена неверная команда
-
-}
+//
+//}
 
 
 

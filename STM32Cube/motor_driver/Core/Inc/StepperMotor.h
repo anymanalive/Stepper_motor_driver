@@ -14,6 +14,7 @@
 #include "PinoutInfo.h"
 #include "LedIndication.h"
 
+
 typedef enum {
 	ACCELERATION_STEP,
 	BASIC_STEP,
@@ -51,8 +52,9 @@ protected:
 public:
 //	HAL_StatusTypeDef execute_command(comand_type comand); //todo       при неверной команде выдаёт HAL_ERROR
 
-	void motor_start(void); //TODO переименовать move_stepper_motor в неё
-	void motor_stop(void); //todo доработать или удалить?
+	void motor_run(bool move_dir, uint32_t steps_goal);		// Запускается движение двигателя на заданное количество шагов
+	void motor_stop(void); 									// Плавное торможение (но в пределах заданного количества шагов)
+	void motor_emergency_stop(void);						// Аварийное торможение - двигатель сразу выключается
 
 	void set_speed(uint32_t speed);
 	void set_acc_dist(uint32_t acceleration_dist);
@@ -98,7 +100,6 @@ private:
 	uint32_t calc_brk_period(void);
 
 	void make_step(void);
-	void move_stepper_motor(bool move_dir, uint32_t steps_goal);
 };
 
 #endif /* SRC_STEPPERMOTOR_H_ */

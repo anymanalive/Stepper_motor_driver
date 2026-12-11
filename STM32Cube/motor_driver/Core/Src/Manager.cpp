@@ -37,27 +37,34 @@ void Manager::setup_leds(){
 
 // TODO
 void Manager::setup_button(){
-	GPIO_PinState button_pushed;
 
-	bool seckond_press = false;
 
-	uint32_t button_time_start = 0;
-	uint32_t button_time_finish = 0;
-
-	Green_led.write_led(GPIO_PIN_SET);
 }
 
-
+// todo требуются доработки
 void Manager::run(uint32_t cmd_imp_count, uint8_t move_dir) { // Количество шагов и начальное направление
 	// TODO
 	_steps_goal = cmd_imp_count;
 	_move_dir = move_dir;
 
+	action_type current_action = motor.ask_action();
+	switch (current_action) {
+	case STOP:
+		Green_led.write_led(GPIO_PIN_SET);
+		Yellow_led.write_led(GPIO_PIN_RESET);
+		break;
+	case PAUSE:
+		Green_led.write_led(GPIO_PIN_SET);
+		Yellow_led.write_led(GPIO_PIN_SET);
+		break;
+	}
+
+
 	if (TIM1->CR1 & TIM_CR1_CEN ) { // Мигаем зелёным при движении
 		Green_led.blink_led(500);
 	}
 	if (_steps_goal != 0 && ( HAL_GetTick() - _attempt_time_start > _attempt_time_limit)) { // Время исполнения попытки превысило порог
-		  motor.turnoff_motor();
+		  motor.motor_emergency_stop();
 
 		  Green_led.write_led(GPIO_PIN_RESET);
 		  Yellow_led.write_led(GPIO_PIN_RESET);
@@ -66,31 +73,35 @@ void Manager::run(uint32_t cmd_imp_count, uint8_t move_dir) { // Количес�
 			  HAL_Delay(10);
 		  }
 	}
-	button_pushed = HAL_GPIO_ReadPin(GPIOC, B1_Pin);
-	if (button_pushed != GPIO_PIN_SET) {
+	button.button_pushed = HAL_GPIO_ReadPin(GPIOC, B1_Pin);
+	if (button.button_pushed != GPIO_PIN_SET) {
 		  return;
 	}
-	button_time_finish = HAL_GetTick();
-	if(button_time_finish - button_time_start > DEB_LIMIT) {
+	button.button_time_finish = HAL_GetTick();
+	if(button.button_time_finish - button.button_time_start > button.DEB_LIMIT) {
 		  if (_steps_goal == 0){ 						 // Начало движения (начало попытки)
 			  _attempt_time_start = HAL_GetTick();
-			  motor.move_stepper_motor(_move_dir, cmd_imp_count);
+
+			  motor.motor_run(_move_dir, cmd_imp_count);
 			  _move_dir = !_move_dir;
-			  seckond_press = false;
-			  button_time_start = button_time_finish;
+
+			  Green_led.blink_led(500);
+
+			  button.seckond_press = false;
+			  button.button_time_start = button.button_time_finish;
 			  return;
 		  }else {
-			  seckond_press = !seckond_press;
+			  button.seckond_press = !button.seckond_press;
 		  }
-		  if (seckond_press) {							// Пауза
+		  if (button.seckond_press) {							// Пауза
 			  motor.motor_stop();
 			  Yellow_led.write_led(GPIO_PIN_SET);
 		  }else { 										// Продолжение движения
 			  Yellow_led.write_led(GPIO_PIN_RESET);
 			  Green_led.write_led(GPIO_PIN_SET);
-			  motor.move_stepper_motor(!_move_dir, cmd_imp_count);
+			  motor.motor_run(!_move_dir, cmd_imp_count);
 		  }
 	}
-	button_time_start = button_time_finish;
+	button.button_time_start = button.button_time_finish;
 }
 

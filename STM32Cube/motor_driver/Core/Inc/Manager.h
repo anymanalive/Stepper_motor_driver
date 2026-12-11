@@ -11,6 +11,7 @@
 #include "StepperMotor.h"
 #include "LedIndication.h"
 #include "PinoutInfo.h"
+#include "Button.h"
 
 class Manager;
 
@@ -39,13 +40,13 @@ public:
 	void setup_leds();
 	void setup_button();
 	void set_attempt_time_limit(uint32_t attempt_time_limit); // Максимальное время одной попытки, мс
-	void run();
+	void run(uint32_t cmd_imp_count, uint8_t move_dir);
 private:
-	StepperMotor motor;
+	Motor motor;
 	LedInd Green_led;
 	LedInd Yellow_led;
 	LedInd Red_led;
-	Button Button;
+	Button button;
 
 	TIM_HandleTypeDef *_htim;
 
