@@ -23,16 +23,30 @@ typedef enum {
 	_ERROR
 } action_type;
 
-extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim);
+extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim);
+
+class StepperMotor;
+class StepperPinoutInfo: public PinoutInfo {
+	friend class StepperMotor;
+public:
+	using PinoutInfo::PinoutInfo;
+private:
+	StepperPinoutInfo() = default;
+};
+
 
 class StepperMotor {
 	// Разрешаем коллбэку доступ к private-полям класса
-	friend void ::HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim);
+	friend void ::HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim);
 public:
-	StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
-				 TIM_HandleTypeDef *htim, uint32_t tim_channel);
+	StepperMotor(const StepperPinoutInfo &dir, const StepperPinoutInfo &en, const StepperPinoutInfo &rst,
+				 TIM_HandleTypeDef* htim, uint32_t tim_channel);
 	virtual ~StepperMotor(void);
-
+	void init(const StepperPinoutInfo &dir, const StepperPinoutInfo &en, const StepperPinoutInfo &rst,
+			  TIM_HandleTypeDef* htim, uint32_t tim_channel);
+protected:
+	StepperMotor() = default;
+public:
 //	HAL_StatusTypeDef execute_command(comand_type comand); //todo       при неверной команде выдаёт HAL_ERROR
 
 	void motor_start(void); //TODO переименовать move_stepper_motor в неё
@@ -48,11 +62,11 @@ private:
 	static StepperMotor* _instance;
 	TIM_HandleTypeDef *_htim;
 
-	const uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
+	static constexpr uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
 
-	PinoutInfo _dir;
-	PinoutInfo _en;
-	PinoutInfo _rst;
+	StepperPinoutInfo _dir;
+	StepperPinoutInfo _en;
+	StepperPinoutInfo _rst;
 	uint32_t _tim_channel;
 
 	volatile uint32_t _steps_goal = 0;	// todo проверить, что ещё volatile

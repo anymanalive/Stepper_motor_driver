@@ -11,8 +11,11 @@ class PinoutInfo {
 public:
 	PinoutInfo(GPIO_TypeDef * GPIOx, uint16_t GPIO_Pin);
 	virtual ~PinoutInfo();
+	void init(GPIO_TypeDef * GPIOx, uint16_t GPIO_Pin);
 	GPIO_TypeDef * _GPIOx;
 	uint16_t _GPIO_Pin;
+protected:
+	PinoutInfo() = default;
 };
 
 #endif /* SRC_PINOUTINFO_H_ */

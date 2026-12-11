@@ -4,6 +4,14 @@
 
 #include "LedIndication.h"
 
+LedIndication::LedIndication(const LedPinoutInfo &led_pinout){
+	init(led_pinout);
+}
+
+void LedIndication::init(const LedPinoutInfo &led_pinout) {
+	_led_pinout = led_pinout;
+}
+
 void LedIndication::write_led(GPIO_PinState pin_state){
 	HAL_GPIO_WritePin(_led_pinout._GPIOx, _led_pinout._GPIO_Pin, pin_state);
 }

@@ -9,15 +9,28 @@
 
 #include "PinoutInfo.h"
 
+class LedIndication;
+class LedPinoutInfo: public PinoutInfo {
+	friend class LedIndication;
+public:
+	using PinoutInfo::PinoutInfo;
+private:
+	LedPinoutInfo() = default;
+};
+
+
 class LedIndication {
 public:
-	LedIndication(const PinoutInfo &led_pinout): _led_pinout(led_pinout) {};
+	LedIndication(const LedPinoutInfo &led_pinout);
 	virtual ~LedIndication() {};
+	void init(const LedPinoutInfo &led_pinout);
 	void write_led(GPIO_PinState pin_state);
 	void blink_led(uint32_t delay);
 	void toggle_led();
+protected:
+	LedIndication() = default;
 private:
-	PinoutInfo _led_pinout;
+	LedPinoutInfo _led_pinout;
 };
 
 #endif /* SRC_LEDINDICATION_H_ */
