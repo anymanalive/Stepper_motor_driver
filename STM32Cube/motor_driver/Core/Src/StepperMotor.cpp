@@ -11,7 +11,7 @@
 // Инициализируем статический указатель
 StepperMotor* StepperMotor::_instance = nullptr;
 
-StepperMotor::StepperMotor(const StepperPinoutInfo &dir, const StepperPinoutInfo &en, const StepperPinoutInfo &rst,
+StepperMotor::StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
 						   TIM_HandleTypeDef *htim, uint32_t tim_channel) {
 	init(dir,en, rst, htim, tim_channel);
 }
@@ -23,7 +23,7 @@ StepperMotor::~StepperMotor(void) {
 	}
 }
 
-void StepperMotor::init(const StepperPinoutInfo &dir, const StepperPinoutInfo &en, const StepperPinoutInfo &rst,
+void StepperMotor::init(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
 			  TIM_HandleTypeDef* htim, uint32_t tim_channel) {
 	_dir = dir;
 	_en = en;

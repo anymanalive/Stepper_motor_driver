@@ -15,15 +15,16 @@ class LedPinoutInfo: public PinoutInfo {
 public:
 	using PinoutInfo::PinoutInfo;
 private:
+	LedPinoutInfo(const PinoutInfo& base) : PinoutInfo(base) {}
 	LedPinoutInfo() = default;
 };
 
 
 class LedIndication {
 public:
-	LedIndication(const LedPinoutInfo &led_pinout);
+	LedIndication(const PinoutInfo &led_pinout);
 	virtual ~LedIndication() {};
-	void init(const LedPinoutInfo &led_pinout);
+	void init(const PinoutInfo &led_pinout);
 	void write_led(GPIO_PinState pin_state);
 	void blink_led(uint32_t delay);
 	void toggle_led();

@@ -31,6 +31,8 @@ class StepperPinoutInfo: public PinoutInfo {
 public:
 	using PinoutInfo::PinoutInfo;
 private:
+	// Эта строчка разрешит писать _dir = dir; внутри init()
+	StepperPinoutInfo(const PinoutInfo& base) : PinoutInfo(base) {}
 	StepperPinoutInfo() = default;
 };
 
@@ -39,10 +41,10 @@ class StepperMotor {
 	// Разрешаем коллбэку доступ к private-полям класса
 	friend void ::HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim);
 public:
-	StepperMotor(const StepperPinoutInfo &dir, const StepperPinoutInfo &en, const StepperPinoutInfo &rst,
+	StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
 				 TIM_HandleTypeDef* htim, uint32_t tim_channel);
 	virtual ~StepperMotor(void);
-	void init(const StepperPinoutInfo &dir, const StepperPinoutInfo &en, const StepperPinoutInfo &rst,
+	void init(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
 			  TIM_HandleTypeDef* htim, uint32_t tim_channel);
 protected:
 	StepperMotor() = default;

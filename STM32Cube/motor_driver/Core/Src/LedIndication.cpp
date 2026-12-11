@@ -4,11 +4,11 @@
 
 #include "LedIndication.h"
 
-LedIndication::LedIndication(const LedPinoutInfo &led_pinout){
+LedIndication::LedIndication(const PinoutInfo &led_pinout){
 	init(led_pinout);
 }
 
-void LedIndication::init(const LedPinoutInfo &led_pinout) {
+void LedIndication::init(const PinoutInfo &led_pinout) {
 	_led_pinout = led_pinout;
 }
 
