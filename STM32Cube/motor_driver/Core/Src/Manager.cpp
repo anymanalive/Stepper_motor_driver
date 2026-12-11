@@ -22,7 +22,7 @@ void Manager::setup_motor(){
 
 	motor.init(dir_pinout, en_pinout, rst_pinout, _htim, TIM_CHANNEL_1);
 
-	motor.set_speed(100);
+	motor.set_freq(15e2f);
 	motor.set_acc_dist(200);
 	motor.set_brk_dist(200);
 }
@@ -45,7 +45,6 @@ void Manager::setup_button(){
 void Manager::run(uint32_t cmd_imp_count, uint8_t move_dir) { // Количество шагов и начальное направление
 	// TODO
 	_steps_goal = cmd_imp_count;
-	_move_dir = move_dir;
 
 	action_type current_action = motor.ask_action();
 	switch (current_action) {
@@ -89,6 +88,7 @@ void Manager::run(uint32_t cmd_imp_count, uint8_t move_dir) { // Количес�
 
 			  button.seckond_press = false;
 			  button.button_time_start = button.button_time_finish;
+			  HAL_Delay(5);
 			  return;
 		  }else {
 			  button.seckond_press = !button.seckond_press;

@@ -134,7 +134,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  manager.run(/*cmd_imp_count=*/1200, /*move_dir=*/false);
+	  manager.run(/*cmd_imp_count=*/12000, /*move_dir=*/false);
 
 	/* USER CODE END WHILE */
 

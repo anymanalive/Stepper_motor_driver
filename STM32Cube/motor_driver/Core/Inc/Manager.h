@@ -40,7 +40,7 @@ public:
 	void setup_leds();
 	void setup_button(); //
 	void set_attempt_time_limit(uint32_t attempt_time_limit); // Максимальное время одной попытки, мс
-	void run(uint32_t cmd_imp_count, uint8_t move_dir);
+	void run(uint32_t cmd_imp_count); //TODO Сделать setdir, cmd_imp_count и run(void);
 private:
 	Motor motor;
 	LedInd Green_led;

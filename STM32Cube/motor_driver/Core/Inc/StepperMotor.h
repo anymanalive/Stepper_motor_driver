@@ -1,8 +1,8 @@
 /*
  * Для драйвера шагового двигателя Adafruit STSPIN220 и
- * управляющего микроконтроллера NUCLEO-H743ZI2 (использование режимов шагов
+ * управляющего микроконтроллера NUCLEO-H743ZI2 (использование режимов шагов (modes)
  * не предусмотренно)
- *
+ * Двигатель выполняет движенние на заданное число шагов
  */
 
 #ifndef SRC_STEPPERMOTOR_H_
@@ -24,7 +24,7 @@ typedef enum {
 	_ERROR
 } action_type;
 
-extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim);
+extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim); // Ожидается тактовая частота таймера 1 МГц
 
 class StepperMotor;
 class StepperPinoutInfo: public PinoutInfo {
@@ -56,7 +56,7 @@ public:
 	void motor_stop(void); 									// Плавное торможение (но в пределах заданного количества шагов)
 	void motor_emergency_stop(void);						// Аварийное торможение - двигатель сразу выключается
 
-	void set_speed(uint32_t speed);
+	void set_freq(float freq);							// , Гц
 	void set_acc_dist(uint32_t acceleration_dist);
 	void set_brk_dist(uint32_t braking_dist);
 
@@ -66,7 +66,11 @@ private:
 	static StepperMotor* _instance;
 	TIM_HandleTypeDef *_htim;
 
-	static constexpr uint32_t MAX_PERIOD = 65535; // Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
+	static constexpr float MAX_PERIOD = 65535.0; 				// Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
+	static constexpr float TIM_CLOCK_FREQ = 1000000.0; 			// Тактовая частота таймера 1 МГц
+	static constexpr float MIN_FREQ = TIM_CLOCK_FREQ / MAX_PERIOD; 	// , Гц MIN_FREQ ~ 15,3 Гц
+	static constexpr float MAX_FREQ = TIM_CLOCK_FREQ; 				// , Гц Тактовая частота таймера 1 МГц
+	float _freq = 0;
 
 	StepperPinoutInfo _dir;
 	StepperPinoutInfo _en;
@@ -76,7 +80,6 @@ private:
 	volatile uint32_t _steps_goal = 0;	// todo проверить, что ещё volatile
 	volatile uint32_t _steps_count = 0; // Номер текущего шага
 	bool _move_dir = false;
-	uint32_t _speed = 0;
 	uint32_t _base_period = MAX_PERIOD;
 	// ускорение
 	uint32_t _acc_dist = 0;
@@ -96,8 +99,8 @@ private:
 	void power_downf_motor(void);
 
 	void calc_base_period(void);
-	uint32_t calc_acc_period(void);
-	uint32_t calc_brk_period(void);
+	uint32_t calc_acc_period(uint32_t current_period);
+	uint32_t calc_brk_period(uint32_t current_period);
 
 	void make_step(void);
 };
