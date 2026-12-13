@@ -24,6 +24,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "Manager.h"
+#include "PinoutInfo.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -127,14 +128,36 @@ int main(void)
   MX_USB_OTG_FS_PCD_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-  Manager manager(&htim1);
+  Manager manager;
+
+  PinoutInfo dir_pinout(GPIOE, MotorDriver_DIR_Pin);
+  PinoutInfo en_pinout(GPIOE, MotorDriver_EN_Pin);
+  PinoutInfo rst_pinout(GPIOE, MotorDriver_RST_Pin);
+
+  manager.setup_motor(dir_pinout, en_pinout, rst_pinout,
+		  	  	  	  15e2f, 200, 200, &htim1, TIM_CHANNEL_1);
+
+  PinoutInfo green_led(GPIOB, LD1_Pin);
+  PinoutInfo yellow_led(GPIOE, LD2_Pin);
+  PinoutInfo red_led(GPIOB, LD3_Pin);
+
+  manager.setup_leds(green_led, yellow_led, red_led);
+
+  PinoutInfo button(GPIOC, B1_Pin);
+  manager.setup_button(button);
+
+  manager.set_attempt_time_limit(60000); // 1 минута
+
+  manager.set_freq(15e2f);				// , Гц
+  manager.set_dir_steps(false,/*steps_goal=*/12000);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  manager.run(/*cmd_imp_count=*/12000, /*move_dir=*/false);
+	  manager.run();
 
 	/* USER CODE END WHILE */
 

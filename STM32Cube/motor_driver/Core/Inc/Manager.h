@@ -5,6 +5,7 @@
 #ifndef INC_Manager_H_
 #define INC_Manager_H_
 
+#include <stdbool.h>
 #include "stm32h7xx_hal.h"
 #include "main.h"
 
@@ -15,6 +16,7 @@
 
 class Manager;
 
+// Чтобы можно было писать "Motor motor;" и задавать его параметры потом. С остальными классами - аналогично
 class Motor: public StepperMotor {
 	friend class Manager;
 public:
@@ -31,22 +33,44 @@ private:
 	LedInd() = default;
 };
 
+class Btn: public Button {
+	friend class Manager;
+public:
+	using Button::Button;
+private:
+	Btn() = default;
+};
+
+
 class Manager {
 public:
-	Manager(TIM_HandleTypeDef* htim);
+	Manager(void) = default;
 	virtual ~Manager(void);
 
-	void setup_motor(); // Не для пользователя пока что
-	void setup_leds();
-	void setup_button(); //
+	// Обязательные настройки //
+	void setup_motor(const PinoutInfo &dir_pinout, const PinoutInfo &en_pinout, const PinoutInfo &rst_pinout,
+					 float freq, uint32_t acc_dist, uint32_t brk_dist,
+					 TIM_HandleTypeDef* htim, uint32_t tim_channel);
+	void setup_leds(const PinoutInfo &green_led, const PinoutInfo &yellow_led, const PinoutInfo &red_led);
+	void setup_button(const PinoutInfo &btn);
 	void set_attempt_time_limit(uint32_t attempt_time_limit); // Максимальное время одной попытки, мс
-	void run(uint32_t cmd_imp_count); //TODO Сделать setdir, cmd_imp_count и run(void);
+	void set_dir_steps(bool move_dir, uint32_t steps_goal);
+	//-------------//
+
+	// Повторные (для перенастройки) //
+	void set_freq(float freq);
+	void set_acc_dist(uint32_t acc_dist);
+	void set_brk_dist(uint32_t brk_dist);
+	//-------------//
+
+	// Запуск задания по управлению шаговым двигателем//
+	void run(void);
 private:
 	Motor motor;
 	LedInd Green_led;
 	LedInd Yellow_led;
 	LedInd Red_led;
-	Button button;
+	Btn button;
 
 	TIM_HandleTypeDef *_htim;
 
@@ -54,8 +78,12 @@ private:
 	volatile uint32_t _attempt_time_start = 0;
 
 	uint32_t _steps_goal = 12000;		// Целевое количество шагов (N)
-	uint8_t _move_dir = 0;
+	bool _move_dir = false;
 
+	void motion_start(void);
+	void motion_pause(void);
+	void motion_resume(void);
+	void motion_emergency_stop(void);
 };
 
 

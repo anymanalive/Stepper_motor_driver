@@ -33,10 +33,6 @@ void StepperMotor::init(const PinoutInfo &dir, const PinoutInfo &en, const Pinou
 	_instance = this;	// Запоминаем текущий объект мотора
 }
 
-//StepperMotor::motor_start(void){
-//
-//}
-
 	// Запуск/остановка, вкл/откл питания мотора //
 void StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для торможения и остановки
 	_brk_start = _steps_count;
@@ -134,7 +130,6 @@ action_type StepperMotor::ask_action(){
 	return _current_action;
 }
 
-// motor_start
 void StepperMotor::motor_run(bool move_dir, uint32_t steps_goal){
 	if (steps_goal == 0 ||  (_acc_dist + _brk_dist > steps_goal)) return;
 	_move_dir = move_dir;
@@ -191,41 +186,4 @@ extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 	    	StepperMotor::_instance->make_step();
 	    }
 }
-
-
-//todo delete
-//HAL_StatusTypeDef  StepperMotor::execute_command(comand_type comand){
-//	if (comand == _ex_comand) return HAL_ERROR;
-//
-//	switch (comand){
-//	case START_OR_CONTINUE:
-//		if (_ex_comand == PAUSE) motor_run(_dir, _steps_goal);
-//		else motor_run();
-//		break;
-//	case STOP:
-//
-//		break;
-//	case PAUSE:
-//		stop_stepper_motor();
-//		break;
-//
-//	case _ERROR:
-//		turnoff_motor();
-//		while (1) {
-//			HAL_Delay(10);                     // Программа ожидает перезапуск
-//		}
-//		break;
-//	}
-//	return HAL_OK; // Введена неверная команда
-//
-//}
-
-
-
-
-
-
-
-
-
 

@@ -15,7 +15,7 @@ public:
 	GPIO_TypeDef * _GPIOx;
 	uint16_t _GPIO_Pin;
 protected:
-	PinoutInfo() = default;
+	PinoutInfo() = default; 	// Находится в protected, чтобы его могли использовать наследники
 };
 
 #endif /* SRC_PINOUTINFO_H_ */

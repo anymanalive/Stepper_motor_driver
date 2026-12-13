@@ -10,7 +10,7 @@
 #include "PinoutInfo.h"
 
 class LedIndication;
-class LedPinoutInfo: public PinoutInfo {
+class LedPinoutInfo: public PinoutInfo {		// разрешаем LedIndication создавать пустые LedPinoutInfo
 	friend class LedIndication;
 public:
 	using PinoutInfo::PinoutInfo;

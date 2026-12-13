@@ -24,10 +24,10 @@ typedef enum {
 	_ERROR
 } action_type;
 
-extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim); // Ожидается тактовая частота таймера 1 МГц
+extern "C" void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim);
 
 class StepperMotor;
-class StepperPinoutInfo: public PinoutInfo {
+class StepperPinoutInfo: public PinoutInfo {	// разрешаем StepperMotor создавать пустые StepperPinoutInfо
 	friend class StepperMotor;
 public:
 	using PinoutInfo::PinoutInfo;
@@ -42,21 +42,19 @@ class StepperMotor {
 	// Разрешаем коллбэку доступ к private-полям класса
 	friend void ::HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim);
 public:
-	StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
+	StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst, // Ожидается тактовая частота таймера 1 МГц
 				 TIM_HandleTypeDef* htim, uint32_t tim_channel);
 	virtual ~StepperMotor(void);
 	void init(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
 			  TIM_HandleTypeDef* htim, uint32_t tim_channel);
 protected:
-	StepperMotor() = default;
+	StepperMotor() = default;								// Находится в protected, чтобы его могли использовать наследники
 public:
-//	HAL_StatusTypeDef execute_command(comand_type comand); //todo       при неверной команде выдаёт HAL_ERROR
-
 	void motor_run(bool move_dir, uint32_t steps_goal);		// Запускается движение двигателя на заданное количество шагов
 	void motor_stop(void); 									// Плавное торможение (но в пределах заданного количества шагов)
 	void motor_emergency_stop(void);						// Аварийное торможение - двигатель сразу выключается
 
-	void set_freq(float freq);							// , Гц
+	void set_freq(float freq);								// , Гц
 	void set_acc_dist(uint32_t acceleration_dist);
 	void set_brk_dist(uint32_t braking_dist);
 
@@ -77,7 +75,7 @@ private:
 	StepperPinoutInfo _rst;
 	uint32_t _tim_channel;
 
-	volatile uint32_t _steps_goal = 0;	// todo проверить, что ещё volatile
+	volatile uint32_t _steps_goal = 0;
 	volatile uint32_t _steps_count = 0; // Номер текущего шага
 	bool _move_dir = false;
 	uint32_t _base_period = MAX_PERIOD;
@@ -90,8 +88,7 @@ private:
 	uint32_t _brk_start = 0;
 	uint32_t _brk_stop = 0;
 
-	action_type _current_action = STOP;
-//	comand_type _ex_comand = STOP;
+	volatile action_type _current_action = STOP;
 private:
 	void turnon_motor(void);
 	void turnoff_motor(void);
