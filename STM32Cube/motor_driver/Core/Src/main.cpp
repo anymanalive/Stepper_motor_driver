@@ -148,8 +148,10 @@ int main(void)
 
   manager.set_attempt_time_limit(60000); // 1 минута
 
-  manager.set_freq(15e2f);				// , Гц
-  manager.set_dir_steps(false,/*steps_goal=*/12000);
+  manager.set_freq(30e2f);				// , Гц
+  manager.set_dir_steps(false,/*steps_goal=*/22000);
+  manager.set_acc_dist(2000);
+  manager.set_brk_dist(2000);
 
   /* USER CODE END 2 */
 

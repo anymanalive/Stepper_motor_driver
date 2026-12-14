@@ -51,7 +51,6 @@ void Manager::set_brk_dist(uint32_t brk_dist) {
 }
 //-------------//
 
-// Дополнительные возможности //
 void Manager::motion_start(void){
 	_attempt_time_start = HAL_GetTick();
 
@@ -61,7 +60,7 @@ void Manager::motion_start(void){
 	Green_led.blink_led(500);
 
 	button.write_even_clicks(false);
-	HAL_Delay(5);	//todo надо ли?
+//	HAL_Delay(5);	//todo надо ли?
 }
 
 void Manager::motion_pause(void){
@@ -87,7 +86,6 @@ void Manager::motion_emergency_stop(void){
 		HAL_Delay(10);
 	}
 }
-//-------------//
 
 // Запуск задания по управлению шаговым двигателем//
 void Manager::run(void) {
@@ -98,7 +96,7 @@ void Manager::run(void) {
 		Yellow_led.write_led(GPIO_PIN_RESET);
 		break;
 	case PAUSE:
-		Green_led.write_led(GPIO_PIN_SET);
+		Green_led.write_led(GPIO_PIN_RESET);
 		Yellow_led.write_led(GPIO_PIN_SET);
 		break;
 	case _ERROR:								// Такого состояния не может возникнуть здесь, так что просто пропустим его

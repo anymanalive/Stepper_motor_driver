@@ -23,9 +23,10 @@ void LedIndication::toggle_led(){
 void LedIndication::blink_led(uint32_t delay){
 	if (delay < 0) delay = 0;	// Защита от отрицательных значений
 
-	static uint32_t led_timer = 0;
-	if (HAL_GetTick() - led_timer >= delay) { // Мигаем c периодом delay, мс
-		led_timer = HAL_GetTick();
+//	static uint32_t led_timer = 0;
+	uint32_t time = HAL_GetTick();
+	if (HAL_GetTick() - _led_timer >= delay) { // Мигаем c периодом delay, мс
+		_led_timer = HAL_GetTick();
 		toggle_led();
 	 }
 }

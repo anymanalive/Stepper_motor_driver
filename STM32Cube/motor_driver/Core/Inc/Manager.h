@@ -74,10 +74,10 @@ private:
 
 	TIM_HandleTypeDef *_htim;
 
-	uint32_t _attempt_time_limit = 60000; // Максимальное время одной попытки, мс
+	uint32_t _attempt_time_limit = 60000; 	// Максимальное время одной попытки, мс
 	volatile uint32_t _attempt_time_start = 0;
 
-	uint32_t _steps_goal = 12000;		// Целевое количество шагов (N)
+	uint32_t _steps_goal = 12000;			// Целевое количество шагов (N)
 	bool _move_dir = false;
 
 	void motion_start(void);

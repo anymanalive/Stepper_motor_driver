@@ -32,6 +32,7 @@ protected:
 	LedIndication() = default;
 private:
 	LedPinoutInfo _led_pinout;
+	uint32_t _led_timer = 0;
 };
 
 #endif /* SRC_LEDINDICATION_H_ */
