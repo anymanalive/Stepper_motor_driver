@@ -37,6 +37,7 @@ void StepperMotor::init(const PinoutInfo &dir, const PinoutInfo &en, const Pinou
 void StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для торможения и остановки
 	_brk_start = _steps_count;
 	_brk_stop = _brk_start + _brk_dist;
+	if (_brk_stop > _steps_goal) _brk_stop = _steps_goal;
 }
 
 void StepperMotor::motor_emergency_stop(void){
@@ -92,36 +93,26 @@ void StepperMotor::set_brk_dist(uint32_t brk_dist){
 void StepperMotor::set_freq(float freq){
 	if (freq < MIN_FREQ) freq = MIN_FREQ;
 	else if (freq > MAX_FREQ) freq = MAX_FREQ;
-	else _freq = freq;
-
-	calc_base_period();
+	else _base_freq = freq;
 }
 	// --------//
 
 	// Расчёт периодов pwm через частоты
-void StepperMotor::calc_base_period(void){   			// Подсчёт периода для основного участка пути
-	_base_period = (uint32_t)(TIM_CLOCK_FREQ /_freq);
-}
-
-uint32_t StepperMotor::calc_acc_period(uint32_t current_period){ // В данном случае зависимость линейная
-	if (_acc_stop <= _acc_start) {
-			return _base_period;
+void StepperMotor::calc_acc_freq(void){ // В данном случае зависимость линейная
+	if (_steps_count >= _acc_stop) {
+			return;							// Если разгон завершился штатно, current_freq уже равен base_freq
 		}
-	float curr_freq = TIM_CLOCK_FREQ /(float)current_period;
-	float base_freq = TIM_CLOCK_FREQ /(float)_base_period;
-	float d_freq = (base_freq - curr_freq) / ((float)(_acc_stop - _acc_start));
-	curr_freq += d_freq;
-	return (int32_t)(TIM_CLOCK_FREQ/curr_freq);
+	float d_freq = (_base_freq - _current_freq) / ((float)(_acc_stop - _steps_count));
+	_current_freq += d_freq;
 }
 
-uint32_t StepperMotor::calc_brk_period(uint32_t current_period){   // В данном случае зависимость линейная
-	if (_brk_stop <= _brk_start) {
-		return _base_period;
+void StepperMotor::calc_brk_freq(void){   // В данном случае зависимость линейная
+	if (_steps_count >= _brk_stop) {
+		_current_freq = MIN_FREQ;
+		return;
 	}
-	float curr_freq = TIM_CLOCK_FREQ /(float)current_period;
-	float d_freq = (curr_freq - MIN_FREQ)/ ((float)(_brk_stop - _brk_start));
-	curr_freq -= d_freq;
-	return (int32_t)(TIM_CLOCK_FREQ/curr_freq);
+	float d_freq = (_current_freq - MIN_FREQ)/ ((float)(_brk_stop - _steps_count));
+	_current_freq -= d_freq;
 }
 	// --------//
 
@@ -150,31 +141,33 @@ void StepperMotor::make_step(void) {
 	if (_steps_count >= _steps_goal){		// Если достигли цели
 			_steps_count = 0;
 			_steps_goal = 0;
+			_current_freq = MIN_FREQ;
 			_current_action = STOP;
 			turnoff_motor();
 			return;
 	}
 
-	static uint32_t timer_period = MAX_PERIOD;
 	switch (_current_action) {
 	case BASIC_STEP :
 		if (_steps_count  >= _brk_start) _current_action = BRAKING_STEP;
+		_current_freq = _base_freq;
 		break;
 	case ACCELERATION_STEP:
 		if (_steps_count  >= _acc_stop) _current_action = BASIC_STEP;
 		else if (_steps_count  >= _brk_start) _current_action = BRAKING_STEP;
-		timer_period = calc_acc_period(timer_period); // Период для ускорения
+		calc_acc_freq(); // Частота для ускорения
 		break;
 	case BRAKING_STEP:
 		if (_steps_count >= _brk_stop) {
 			turnoff_motor();
 			_current_action = PAUSE;
 		}
-		timer_period = calc_brk_period(timer_period); // Период для торможения
+		calc_brk_freq(); // Частота для торможения
 		break;
 	}
-	__HAL_TIM_SET_AUTORELOAD(_htim, timer_period);  // Устанавливаем период таймера
-	__HAL_TIM_SET_COMPARE(_htim, _tim_channel, timer_period / 2); // Всегда держим меандр 50%
+	uint32_t _current_period = (uint32_t)(TIM_CLOCK_FREQ /_current_freq + 0.5f); // + 0.5f для более правильного округления
+	__HAL_TIM_SET_AUTORELOAD(_htim, _current_period);  // Устанавливаем период таймера
+	__HAL_TIM_SET_COMPARE(_htim, _tim_channel, _current_period / 2); // Всегда держим меандр 50%
 	_steps_count++;
 }
 

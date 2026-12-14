@@ -40,7 +40,7 @@ private:
 	GPIO_PinState _is_signal;						// Получилла ли кнопка сигнал о нажатии
 	bool _is_even_clicks = true;					// Так как после первого клика должно быть false, значит до него - true
 
-	uint32_t _button_time_start = -DEB_LIMIT; 		// Чтобы при первом нажатии не было проблем
+	uint32_t _button_time_start = -DEB_LIMIT; 		// TODO!!! Чтобы при первом нажатии не было проблем
 	uint32_t _button_time_finish = 0;
 
 };

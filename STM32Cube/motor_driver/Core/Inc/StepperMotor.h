@@ -68,7 +68,8 @@ private:
 	static constexpr float TIM_CLOCK_FREQ = 1000000.0; 			// Тактовая частота таймера 1 МГц
 	static constexpr float MIN_FREQ = TIM_CLOCK_FREQ / MAX_PERIOD; 	// , Гц MIN_FREQ ~ 15,3 Гц
 	static constexpr float MAX_FREQ = TIM_CLOCK_FREQ; 				// , Гц Тактовая частота таймера 1 МГц
-	float _freq = 0;
+	float _base_freq = 0;
+	volatile float _current_freq = MIN_FREQ;
 
 	StepperPinoutInfo _dir;
 	StepperPinoutInfo _en;
@@ -78,7 +79,6 @@ private:
 	volatile uint32_t _steps_goal = 0;
 	volatile uint32_t _steps_count = 0; // Номер текущего шага
 	bool _move_dir = false;
-	uint32_t _base_period = MAX_PERIOD;
 	// ускорение
 	uint32_t _acc_dist = 0;
 	uint32_t _acc_start = 0;
@@ -95,9 +95,8 @@ private:
 	void power_up_motor(void);
 	void power_downf_motor(void);
 
-	void calc_base_period(void);
-	uint32_t calc_acc_period(uint32_t current_period);
-	uint32_t calc_brk_period(uint32_t current_period);
+	void calc_acc_freq();
+	void calc_brk_freq();
 
 	void make_step(void);
 };

@@ -60,7 +60,6 @@ void Manager::motion_start(void){
 	Green_led.blink_led(500);
 
 	button.write_even_clicks(false);
-//	HAL_Delay(5);	//todo надо ли?
 }
 
 void Manager::motion_pause(void){
