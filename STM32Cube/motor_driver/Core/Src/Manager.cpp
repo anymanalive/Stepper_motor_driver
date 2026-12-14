@@ -7,9 +7,9 @@ Manager::~Manager(void){
 // Обязательные настройки //
 void Manager::setup_motor(const PinoutInfo &dir_pinout, const PinoutInfo &en_pinout, const PinoutInfo &rst_pinout,
 						  float freq, uint32_t acc_dist, uint32_t brk_dist,
-						  TIM_HandleTypeDef* htim, uint32_t tim_channel){
+						  TIM_HandleTypeDef* htim, uint32_t tim_channel, IRQn_Type irqn){
 	_htim = htim;
-	motor.init(dir_pinout, en_pinout, rst_pinout, _htim, tim_channel);
+	motor.init(dir_pinout, en_pinout, rst_pinout, _htim, tim_channel, irqn);
 
 	motor.set_freq(freq);
 	motor.set_acc_dist(acc_dist);
@@ -108,10 +108,13 @@ void Manager::run(void) {
 	if (current_action != STOP &&
 		( HAL_GetTick() - _attempt_time_start > _attempt_time_limit)) { // Время исполнения попытки превысило порог
 		motion_emergency_stop();
+		return;
 	}
 	if (not button.is_pressed()) return;
-	if (current_action == STOP) motion_start(); 			// Начало движения (начало попытки)
-
+	if (current_action == STOP) {										// Начало движения (начало попытки)
+		motion_start();
+		return;
+	}
 	if (button.is_even_clicks()) motion_pause();			// Пауза
 	else motion_resume();									// Продолжение движения
 }

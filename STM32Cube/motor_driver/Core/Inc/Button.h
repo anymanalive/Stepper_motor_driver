@@ -25,7 +25,7 @@ private:
 class Button {
 public:
 	Button(const PinoutInfo &bth_pinout);
-	~Button(){};
+	virtual ~Button() = default;
 	void init(const PinoutInfo &bth_pinout);
 protected:
 	Button() = default;
@@ -40,9 +40,8 @@ private:
 	GPIO_PinState _is_signal;						// Получилла ли кнопка сигнал о нажатии
 	bool _is_even_clicks = true;					// Так как после первого клика должно быть false, значит до него - true
 
-	uint32_t _button_time_start = -DEB_LIMIT; 		// TODO!!! Чтобы при первом нажатии не было проблем
+	uint32_t _button_time_start = 0;
 	uint32_t _button_time_finish = 0;
-
 };
 
 #endif /* SRC_BUTTON_H_ */

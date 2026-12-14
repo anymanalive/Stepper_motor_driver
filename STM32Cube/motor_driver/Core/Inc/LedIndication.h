@@ -23,7 +23,7 @@ private:
 class LedIndication {
 public:
 	LedIndication(const PinoutInfo &led_pinout);
-	virtual ~LedIndication() {};
+	virtual ~LedIndication() = default;
 	void init(const PinoutInfo &led_pinout);
 	void write_led(GPIO_PinState pin_state);
 	void blink_led(uint32_t delay);

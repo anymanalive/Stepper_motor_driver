@@ -18,7 +18,8 @@ bool Button::is_pressed(void){
 	if (_is_signal != GPIO_PIN_SET) return false;						// Кнопка не нажата
 
 	_button_time_finish = HAL_GetTick();
-	if(_button_time_finish - _button_time_start > DEB_LIMIT) {			// Проверка, новое ли это нажатие или дребезг:
+	if(_button_time_start = 0 ||
+	   _button_time_finish - _button_time_start > DEB_LIMIT) {			// Проверка, новое ли это нажатие или дребезг:
 		  _is_even_clicks = !_is_even_clicks;							// достаточно ли времени прошло от прошлого сигнала
 		  _button_time_start = _button_time_finish;
 		  return true;

@@ -43,10 +43,10 @@ class StepperMotor {
 	friend void ::HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim);
 public:
 	StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst, // Ожидается тактовая частота таймера 1 МГц
-				 TIM_HandleTypeDef* htim, uint32_t tim_channel);
+				 TIM_HandleTypeDef* htim, uint32_t tim_channel, IRQn_Type irqn);
 	virtual ~StepperMotor(void);
 	void init(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
-			  TIM_HandleTypeDef* htim, uint32_t tim_channel);
+			  TIM_HandleTypeDef* htim, uint32_t tim_channel, IRQn_Type irqn);
 protected:
 	StepperMotor() = default;								// Находится в protected, чтобы его могли использовать наследники
 public:
@@ -63,6 +63,7 @@ private:
 	// Указатель на созданный мотор для доступа из прерывания
 	static StepperMotor* _instance;
 	TIM_HandleTypeDef *_htim;
+	IRQn_Type _irqn;
 
 	static constexpr float MAX_PERIOD = 65535.0; 				// Согласно "Counter Period (AutoReload Register - 16 bits value ) must be between 0 and 65 535."
 	static constexpr float TIM_CLOCK_FREQ = 1000000.0; 			// Тактовая частота таймера 1 МГц

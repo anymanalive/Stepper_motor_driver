@@ -45,12 +45,12 @@ private:
 class Manager {
 public:
 	Manager(void) = default;
-	virtual ~Manager(void);
+	~Manager(void);
 
 	// Обязательные настройки //
 	void setup_motor(const PinoutInfo &dir_pinout, const PinoutInfo &en_pinout, const PinoutInfo &rst_pinout,
 					 float freq, uint32_t acc_dist, uint32_t brk_dist,
-					 TIM_HandleTypeDef* htim, uint32_t tim_channel);
+					 TIM_HandleTypeDef* htim, uint32_t tim_channel, IRQn_Type irqn);
 	void setup_leds(const PinoutInfo &green_led, const PinoutInfo &yellow_led, const PinoutInfo &red_led);
 	void setup_button(const PinoutInfo &btn);
 	void set_attempt_time_limit(uint32_t attempt_time_limit); // Максимальное время одной попытки, мс

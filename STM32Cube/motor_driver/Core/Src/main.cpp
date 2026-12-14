@@ -128,14 +128,16 @@ int main(void)
   MX_USB_OTG_FS_PCD_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
+  // Пример работы //
   Manager manager;
 
+  // Заполняем основные поля //
   PinoutInfo dir_pinout(GPIOE, MotorDriver_DIR_Pin);
   PinoutInfo en_pinout(GPIOE, MotorDriver_EN_Pin);
   PinoutInfo rst_pinout(GPIOE, MotorDriver_RST_Pin);
 
   manager.setup_motor(dir_pinout, en_pinout, rst_pinout,
-		  	  	  	  15e2f, 200, 200, &htim1, TIM_CHANNEL_1);
+		  	  	  	  15e2f, 200, 200, &htim1, TIM_CHANNEL_1, TIM1_UP_IRQn);
 
   PinoutInfo green_led(GPIOB, LD1_Pin);
   PinoutInfo yellow_led(GPIOE, LD2_Pin);
@@ -147,9 +149,10 @@ int main(void)
   manager.setup_button(button);
 
   manager.set_attempt_time_limit(60000); // 1 минута
-
-  manager.set_freq(30e2f);				// , Гц
   manager.set_dir_steps(false,/*steps_goal=*/22000);
+
+  // Для удобства я перепишу некоторые из переменных здесь//
+  manager.set_freq(30e2f);				// , Гц
   manager.set_acc_dist(2000);
   manager.set_brk_dist(2000);
 

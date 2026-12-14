@@ -12,8 +12,8 @@
 StepperMotor* StepperMotor::_instance = nullptr;
 
 StepperMotor::StepperMotor(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
-						   TIM_HandleTypeDef *htim, uint32_t tim_channel) {
-	init(dir,en, rst, htim, tim_channel);
+						   TIM_HandleTypeDef *htim, uint32_t tim_channel, IRQn_Type irqn) {
+	init(dir,en, rst, htim, tim_channel, irqn);
 }
 
 StepperMotor::~StepperMotor(void) {
@@ -24,20 +24,25 @@ StepperMotor::~StepperMotor(void) {
 }
 
 void StepperMotor::init(const PinoutInfo &dir, const PinoutInfo &en, const PinoutInfo &rst,
-			  TIM_HandleTypeDef* htim, uint32_t tim_channel) {
+			  TIM_HandleTypeDef* htim, uint32_t tim_channel, IRQn_Type irqn) {
 	_dir = dir;
 	_en = en;
 	_rst = rst;
 	_htim = htim;
 	_tim_channel = tim_channel;
+	_irqn = irqn;
 	_instance = this;	// Запоминаем текущий объект мотора
 }
 
 	// Запуск/остановка, вкл/откл питания мотора //
 void StepperMotor::motor_stop(void){  // Подаёт в pwm сигнал для торможения и остановки
+	HAL_NVIC_DisableIRQ(_irqn);		  // Запрещаем прерывания
+
 	_brk_start = _steps_count;
 	_brk_stop = _brk_start + _brk_dist;
 	if (_brk_stop > _steps_goal) _brk_stop = _steps_goal;
+
+	HAL_NVIC_EnableIRQ(_irqn);		  // Разрещаем прерывания
 }
 
 void StepperMotor::motor_emergency_stop(void){
@@ -97,7 +102,7 @@ void StepperMotor::set_freq(float freq){
 }
 	// --------//
 
-	// Расчёт периодов pwm через частоты
+	// Расчёт частот
 void StepperMotor::calc_acc_freq(void){ // В данном случае зависимость линейная
 	if (_steps_count >= _acc_stop) {
 			return;							// Если разгон завершился штатно, current_freq уже равен base_freq

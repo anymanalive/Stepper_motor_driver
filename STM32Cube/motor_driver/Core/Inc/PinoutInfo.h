@@ -10,7 +10,7 @@
 class PinoutInfo {
 public:
 	PinoutInfo(GPIO_TypeDef * GPIOx, uint16_t GPIO_Pin);
-	virtual ~PinoutInfo();
+	virtual ~PinoutInfo() = default;
 	void init(GPIO_TypeDef * GPIOx, uint16_t GPIO_Pin);
 	GPIO_TypeDef * _GPIOx;
 	uint16_t _GPIO_Pin;
